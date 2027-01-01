@@ -1,0 +1,266 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,amsmath,booktabs,xcolor,float,hyperref,listings}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\setlength{\parskip}{0.4em}
+ 
+% Red placeholder, and a figure helper that shows a red box if the image is missing
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,columns=fullflexible}
+ 
+\title{Design and CST Simulation of a Microstrip Patch Antenna and a Metasurface Unit Cell}
+\author{Yajat Malik\\Delhi Technological University}
+\date{2 January 2027}
+ 
+\begin{document}
+\maketitle
+ 
+\begin{abstract}
+This report documents the design and simulation of an inset-fed microstrip patch antenna for 2.4~GHz and a ground-backed square-patch metasurface unit cell in CST Studio Suite 2025. Both structures use FR-4 ($\varepsilon_r=4.4$, $\tan\delta=0.02$). The patch antenna's Port~2 reflection response shows a target-band dip near 2.37~GHz at approximately $-13.8$~dB and a second dip near 3.74~GHz at approximately $-30.8$~dB. The unit cell has a period of 20~mm and a baseline patch side of 14~mm; its co-polarized reflection minimum is approximately $-3.6$~dB near 4.68~GHz. A CST-native sweep for patch sides of 12, 14 and 16~mm places the resonances near 5.45, 4.68 and 4.05~GHz, respectively. The supplied Python automation script, CSV data and generated plots provide a second sweep dataset, with minima at 5.414, 4.622 and 3.998~GHz. The comparison is approximate because the CST reference values are read from plots and the two trace selections should be confirmed as equivalent.
+\end{abstract}
+ 
+\section{Introduction}
+A microstrip patch antenna is a practical resonant radiator, while a metasurface uses a periodic arrangement of sub-wavelength elements to shape the amplitude and phase of reflected waves. This work uses CST Studio Suite 2025 to build and simulate both structures and to study how the patch size of a unit cell moves its resonance. Section~\ref{sec:theory} gives the background, Sections~\ref{sec:patch}, \ref{sec:cell} and~\ref{sec:sweep} present the patch antenna, the unit cell and the CST parameter sweep, Section~\ref{sec:python} describes the Python automation, and Section~\ref{sec:disc} discusses limitations.
+ 
+\section{Theory}\label{sec:theory}
+\subsection{Reflection coefficient and S-parameters}
+For a load $Z_L$ on a line of impedance $Z_0$ (here 50~$\Omega$) the reflection coefficient is
+\begin{equation}
+\Gamma=\frac{Z_L-Z_0}{Z_L+Z_0}.
+\end{equation}
+For a one-port device the reflection S-parameter is the reflected wave divided by the incident wave at the port, and it is plotted in decibels as
+\begin{equation}
+S\,[\mathrm{dB}]=20\log_{10}|S|.
+\end{equation}
+A value of 0~dB means complete reflection, and $-10$~dB means $|S|^2=0.1$, so about 10\% of the power is reflected. The $-10$~dB bandwidth is the frequency range over which the reflection stays below $-10$~dB~\cite{pozar}.
+ 
+In the patch model only one port was retained, and CST named it Port~2 after an accidentally created Port~1 was removed. The patch reflection is therefore labelled $S_{2,2}$ throughout this report. The unit cell uses Floquet modes on the $Z_\mathrm{max}$ boundary, so its traces are labelled $S_{Z_\mathrm{max}(i),Z_\mathrm{max}(j)}$.
+ 
+\subsection{Microstrip patch and inset feed}
+A rectangular patch resonates approximately as a half-wavelength structure in its effective dielectric environment. The transmission-line starting equations~\cite{balanis} for a target frequency $f_0$ are
+\begin{align}
+W&=\frac{c}{2f_0}\sqrt{\frac{2}{\varepsilon_r+1}},\\
+\varepsilon_\mathrm{eff}&=\frac{\varepsilon_r+1}{2}+\frac{\varepsilon_r-1}{2}\left(1+\frac{12h}{W}\right)^{-1/2},\\
+\Delta L&=0.412\,h\,\frac{(\varepsilon_\mathrm{eff}+0.3)(W/h+0.264)}{(\varepsilon_\mathrm{eff}-0.258)(W/h+0.8)},\\
+L&=\frac{c}{2f_0\sqrt{\varepsilon_\mathrm{eff}}}-2\Delta L.
+\end{align}
+The effective permittivity is lower than $\varepsilon_r$ because part of the field is in air, and $\Delta L$ accounts for fringing at each radiating edge. The inset depth $y_0$ lowers the input resistance seen by the feed, following the first-order relation
+\begin{equation}
+R_\mathrm{in}(y_0)\approx R_\mathrm{in}(0)\cos^2\!\left(\frac{\pi y_0}{L}\right).
+\end{equation}
+The patch length mainly sets the resonant frequency, and the inset depth is used to improve the match.
+ 
+\subsection{Periodic unit cell and Floquet reflection}
+A metasurface is a surface patterned with a periodic array of sub-wavelength elements~\cite{holloway}. In CST one unit cell is simulated with unit cell boundaries on the four lateral faces, which repeat the cell indefinitely, and a Floquet port that excites the array with a plane wave and records the reflected Floquet modes. At normal incidence ($\theta=\varphi=0^\circ$) the two fundamental modes are two orthogonal linear polarizations. A continuous ground plane blocks transmission, so the meaningful response is the reflection. Energy conservation gives $|S|^2\approx 1-A$, where $A$ is the absorbed power fraction (if cross-polarized reflection is negligible), so a dip in the reflection magnitude marks power absorbed in the lossy substrate at resonance.
+ 
+\section{Inset-Fed Patch Antenna}\label{sec:patch}
+\subsection{Design parameters}
+The design target was 2.4~GHz on FR-4. The equations of Section~\ref{sec:theory} give $W\approx38.0$~mm, $\varepsilon_\mathrm{eff}\approx4.09$, $\Delta L\approx0.74$~mm and $L\approx29.4$~mm, which were rounded to the values in Table~\ref{tab:patch}. The ground, patch and feed were modelled as PEC, and the board as FR-4.
+ 
+\begin{table}[H]
+\centering
+\caption{Patch antenna parameters.}\label{tab:patch}
+\begin{tabular}{lll}
+\toprule
+Parameter & Value & Notes\\
+\midrule
+Target frequency & 2.4~GHz & Design target\\
+Substrate & FR-4, $\varepsilon_r=4.4$ & $\tan\delta=0.02$ at 2.4~GHz\\
+Substrate height $h$ & 1.6~mm & \\
+Patch width $W$ & 38~mm & \\
+Patch length $L$ & 29.5~mm & Initial design length\\
+Feed width $w_0$ & 3~mm & Microstrip feed\\
+Inset depth $y_0$ & 10~mm & Initial inset\\
+Inset gap $g$ & 1~mm per side & Notch clearance\\
+Board size & 60~mm $\times$ 60~mm & Finite ground and substrate\\
+Metal thickness $t$ & 0.035~mm & PEC approximation\\
+\bottomrule
+\end{tabular}
+\end{table}
+ 
+\subsection{CST setup}
+The time domain solver with a hexahedral (FIT) mesh was used over 1--4~GHz, with S-parameters normalized to 50~$\Omega$. All six outer boundaries were set to open (add space). A single waveguide port was retained as Port~2 at the feed-line edge $Y=-30$~mm, with its propagation direction set to positive $Y$ into the board. An earlier port configuration produced a warning that the port mode was excited below its cutoff frequency, and the response reported below was obtained after the port orientation was corrected.
+ 
+\subsection{Results}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{patch_model.png}
+\caption{CST model of the inset-fed patch: FR-4 board, patch, inset notch and feed strip.}
+\label{fig:patchmodel}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{patch_s11.png}
+\caption{Simulated reflection response $S_{2,2}$ of the patch antenna (Port~2).}
+\label{fig:patchs11}
+\end{figure}
+ 
+Figure~\ref{fig:patchs11} shows two minima. The first, in the intended operating band, is near 2.37~GHz with a minimum of approximately $-13.8$~dB. A second, deeper dip is visible near 3.74~GHz at approximately $-30.8$~dB. These values are approximate visual read-offs from the supplied CST plot. The exact $-10$~dB bandwidths were not exported as numerical data and are therefore not stated.
+ 
+\begin{table}[H]
+\centering
+\caption{Features of the patch reflection response (approximate, from the plot).}
+\begin{tabular}{lcc}
+\toprule
+Feature & Frequency & Minimum\\
+\midrule
+Target-band dip & 2.37~GHz & $-13.8$~dB\\
+Second dip & 3.74~GHz & $-30.8$~dB\\
+\bottomrule
+\end{tabular}
+\end{table}
+ 
+The target-band dip is below $-10$~dB, which is a reasonable match at a frequency close to the 2.4~GHz target; the patch length was not tuned further. The second dip is outside the intended band and has not been attributed to a physical mode, because that would require current or field monitors.
+ 
+\section{Metasurface Unit Cell}\label{sec:cell}
+\subsection{Geometry and setup}
+The unit cell has a continuous PEC ground plane, a 1.6~mm FR-4 substrate and a centred square PEC patch, with period $p=20$~mm and patch side $a=14$~mm, leaving a 6~mm gap between neighboring patches. A square patch was chosen because its side $a$ is the single parameter that controls the resonance.
+ 
+\begin{table}[H]
+\centering
+\caption{Unit cell parameters and CST settings.}
+\begin{tabular}{ll}
+\toprule
+Item & Value\\
+\midrule
+Period $p$ / patch side $a$ & 20~mm / 14~mm\\
+Substrate & FR-4, $\varepsilon_r=4.4$, $\tan\delta=0.02$, $h=1.6$~mm\\
+Metal & PEC, 0.035~mm\\
+Frequency range & 2 to 8~GHz\\
+$X$ and $Y$ boundaries & Unit cell\\
+$Z_\mathrm{min}$ / $Z_\mathrm{max}$ & Electric ($E_t=0$) / open (add space), 40~mm above\\
+Floquet port & $Z_\mathrm{max}$, 2 modes, $\theta=\varphi=0^\circ$\\
+Reference plane distance & 0~mm (phase referred to the port plane)\\
+Solver and mesh & Frequency domain, adaptive tetrahedral mesh\\
+\bottomrule
+\end{tabular}
+\end{table}
+ 
+CST initially warned that automatic mesh adaptation at 8~GHz encountered high reflection, and it later showed non-fatal memory-allocator fallback warnings. The results below are from the completed run.
+ 
+\subsection{Reflection magnitude and phase}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{cell_mag.png}
+\caption{Co-polarized Floquet reflection magnitude of the unit cell ($a=14$~mm). The two diagonal traces overlap.}
+\label{fig:cellmag}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{cell_phase.png}
+\caption{Co-polarized Floquet reflection phase, wrapped to $\pm180^\circ$.}
+\label{fig:cellphase}
+\end{figure}
+ 
+Because of the ground plane nothing is transmitted, so only the reflection is plotted. The two co-polarized traces nearly coincide, as expected for a square cell at normal incidence. The magnitude is close to 0~dB away from resonance and has a minimum of about $-3.6$~dB near 4.68~GHz (Fig.~\ref{fig:cellmag}), where power is absorbed in the substrate. According to separate CST plots that are not reproduced here, the cross-polarized terms are far lower (of the order of $-60$~dB), so polarization conversion is weak.
+ 
+The phase (Fig.~\ref{fig:cellphase}) falls steeply through the resonance between about 4.5 and 4.8~GHz. The vertical jumps are wrapping at $\pm180^\circ$, not physical discontinuities. The gradual slope away from resonance is the propagation delay to the port plane, because the reference plane was not moved to the patch surface.
+ 
+A reflected power of $10^{-3.6/10}\approx0.44$ at the minimum implies an absorbed fraction of about $1-0.44=0.56$, if cross-polarized reflection is negligible. This is an estimate from the plotted dip and not an exported CST absorption result.
+ 
+\section{Patch-Size Parameter Sweep}\label{sec:sweep}
+A CST parameter sweep varied only the patch side $a$ (12, 14 and 16~mm), keeping the period, substrate, ground plane, boundaries, Floquet excitation and frequency range fixed.
+ 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{s11_sweep.png}
+\caption{CST parameter sweep of the co-polarized Floquet reflection magnitude for $a=12$, 14 and 16~mm.}
+\label{fig:sweep}
+\end{figure}
+ 
+\begin{table}[H]
+\centering
+\caption{Resonance against patch side (approximate, from the plot).}
+\begin{tabular}{ccc}
+\toprule
+$a$ (mm) & Resonance (GHz) & Minimum (dB)\\
+\midrule
+12 & 5.45 & $-4.0$\\
+14 & 4.68 & $-3.65$\\
+16 & 4.05 & $-3.4$\\
+\bottomrule
+\end{tabular}
+\end{table}
+ 
+The resonance moves to a lower frequency as the patch gets larger (Fig.~\ref{fig:sweep}), which agrees with a resonant patch becoming electrically larger. The $a=14$~mm sweep case coincides visually with the baseline simulation at about 4.68~GHz. The minima stay shallow (about $-3.4$ to $-4.0$~dB), so this geometry is not a strongly absorbing design.
+ 
+\section{Python Automation}\label{sec:python}
+\subsection{Implementation}
+The supplied \texttt{autocell.py} script uses the CST Python interface (\texttt{cst.interface}) to create a new CST microwave studio project for each patch size. It defines the FR-4 material, PEC ground plane and patch, substrate, unit-cell boundaries, Floquet port and frequency-domain solver. It then runs the solver, reads the selected Floquet S-parameter through \texttt{cst.results}, and exports the frequency, magnitude in dB and phase in degrees to \texttt{sweep\_results.csv}. Matplotlib is used to generate the magnitude and phase plots included below.
+
+The script's result item is set to \texttt{1D Results\textbackslash S-Parameters\textbackslash SZmax(1),Zmax(1)}. The native CST sweep in Section~\ref{sec:sweep} is described as using the co-polarized $Z_\mathrm{max}$ Mode~2 trace. The exact mode-to-mode correspondence should therefore be checked in CST before treating the numerical comparison as a strict like-for-like validation.
+
+\subsection{Python-generated results}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{s11_sweep_python.png}
+\caption{Python-driven CST sweep: co-polarized Floquet reflection magnitude for $a=12$, 14 and 16~mm.}
+\label{fig:pysweep}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{phase_sweep_python.png}
+\caption{Phase response for the same three patch sizes, wrapped to $\pm180^\circ$.}
+\label{fig:pyphase}
+\end{figure}
+
+The supplied CSV contains 1001 frequency samples per patch size from 2 to 8~GHz. The minimum of each magnitude trace was calculated directly from the CSV, rather than estimated from the plotted image.
+
+\begin{table}[H]
+\centering
+\caption{Python-generated sweep results calculated from \texttt{sweep\_results.csv}.}
+\label{tab:pyresults}
+\begin{tabular}{ccc}
+\toprule
+$a$ (mm) & Resonance (GHz) & Minimum (dB)\\
+\midrule
+12 & 5.414 & $-4.003$\\
+14 & 4.622 & $-3.649$\\
+16 & 3.998 & $-3.420$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Approximate comparison with the CST-native sweep values read from Fig.~\ref{fig:sweep}.}
+\label{tab:cmp}
+\begin{tabular}{cccc}
+\toprule
+$a$ (mm) & CST sweep (GHz) & Python (GHz) & Absolute difference (MHz)\\
+\midrule
+12 & 5.45 & 5.414 & 36\\
+14 & 4.68 & 4.622 & 58\\
+16 & 4.05 & 3.998 & 52\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The largest difference between the plotted CST-native resonance estimates and the CSV-derived Python minima is approximately 58~MHz. This is not a definitive solver-error measurement: the CST values are visual estimates, and the selected Floquet trace names differ as noted above. The Python script, CSV and two generated plots are supplied as supporting artifacts; no CST project or execution log was supplied for an independent rerun.
+
+\section{Discussion and Limitations}\label{sec:disc}
+The patch antenna has a dip below $-10$~dB close to the 2.4~GHz target, with a narrow bandwidth. The unit cell has a reflection dip near 4.68~GHz whose phase changes rapidly, and the sweep shows a monotonic shift of the resonance with patch size. However, the reflection minimum is only about $-3.6$~dB, so the present cell shows neither near-total absorption nor a full $360^\circ$ controllable phase range.
+ 
+The results have these limitations:
+\begin{itemize}
+\item FR-4 uses constant nominal $\varepsilon_r$ and $\tan\delta$, although real values vary with frequency and fabrication.
+\item PEC metal neglects finite conductivity, surface roughness and conductor loss.
+\item The patch was simulated on a finite 60~mm board, so edge effects influence the response.
+\item Frequencies, minima and the bandwidth were read approximately from plots and were not exported as tables.
+\item Mesh convergence and port and Floquet-mode sensitivity have not been checked, and the solver showed mesh-adaptation and memory warnings.
+\item The scripted and CST sweeps use the same setup, but their adaptive meshes are generated independently, and the CST values in Table~\ref{tab:cmp} are read from a plot.
+\end{itemize}
+Further work should extract surface currents and far fields at both patch dips, export precise marker data and bandwidths, run mesh-convergence checks, and change the unit cell geometry if a deeper minimum or wider phase range is needed.
+ 
+\section{Conclusion}
+An inset-fed microstrip patch antenna and a ground-backed square-patch metasurface unit cell were modelled and simulated in CST Studio Suite 2025. The patch response shows a Port~2 reflection dip near 2.37~GHz at approximately $-13.8$~dB, with a second dip near 3.74~GHz at approximately $-30.8$~dB. The 14~mm unit cell exhibits a co-polarized reflection minimum near 4.68~GHz at approximately $-3.6$~dB, accompanied by a rapidly varying wrapped reflection phase. The CST-native sweep shows the resonance moving to lower frequency as the patch grows. The supplied Python script and CSV give corresponding minima near 5.414, 4.622 and 3.998~GHz for patch sides of 12, 14 and 16~mm. The largest difference from the approximate CST-native plot read-offs is about 58~MHz, although trace equivalence should be confirmed before drawing a strict comparison. Exact patch bandwidths, mesh-convergence checks and further unit-cell optimisation remain future work.
+
+\begin{thebibliography}{9}
+\bibitem{pozar} D.~M. Pozar, \emph{Microwave Engineering}, 4th~ed. Hoboken, NJ: Wiley, 2011.
+\bibitem{balanis} C.~A. Balanis, \emph{Antenna Theory: Analysis and Design}, 4th~ed. Hoboken, NJ: Wiley, 2016.
+\bibitem{holloway} C.~L. Holloway \emph{et al.}, ``An overview of the theory and applications of metasurfaces: The two-dimensional equivalents of metamaterials,'' \emph{IEEE Antennas Propag. Mag.}, vol.~54, no.~2, pp.~10--35, Apr. 2012.
+\bibitem{cst} Dassault Syst\`emes, \emph{CST Studio Suite 2025 Help}: Frequency Domain Solver, Unit Cell Boundaries, Floquet Ports and Python Libraries.
+\end{thebibliography}
+ 
+\end{document}
